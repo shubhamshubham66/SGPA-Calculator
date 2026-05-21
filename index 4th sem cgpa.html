@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Semester 4 SGPA Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; min-height: 100vh; display: flex; justify-content: center; padding: 2rem 1rem; }
+  .container { width: 100%; max-width: 600px; }
+  h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .sub { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+  .block { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .section-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .row-head { display: grid; grid-template-columns: 1fr 80px 120px; gap: 8px; margin-bottom: 6px; }
+  .row-head span { font-size: 12px; color: #888; }
+  .row { display: grid; grid-template-columns: 1fr 80px 120px; gap: 8px; align-items: center; margin-bottom: 6px; }
+  input[type=text], input[type=number], select { width: 100%; font-size: 13px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid #ddd; background: #fafafa; color: #1a1a1a; outline: none; }
+  input:focus, select:focus { border-color: #4f6ef7; background: #fff; }
+  hr { border: none; border-top: 1px solid #f0f0f0; margin: 12px 0; }
+  .cr-status { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #666; }
+  .cr-badge { font-size: 11px; padding: 2px 8px; border-radius: 6px; margin-left: 6px; font-weight: 500; }
+  .badge-ok { background: #e6f4ea; color: #2e7d32; }
+  .badge-warn { background: #fff3e0; color: #e65100; }
+  .result-card { background: #f0f2ff; border-radius: 12px; padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+  .sgpa-num { font-size: 48px; font-weight: 600; color: #1a1a1a; line-height: 1; }
+  .sgpa-label { font-size: 13px; color: #666; margin-top: 4px; }
+  .grade-badge { font-size: 13px; padding: 5px 16px; border-radius: 8px; background: #4f6ef7; color: #fff; font-weight: 500; }
+  .info { font-size: 12px; color: #666; margin-top: 5px; text-align: right; }
+  .info span { color: #1a1a1a; font-weight: 600; }
+  .footer { text-align: center; font-size: 12px; color: #aaa; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Semester 4 SGPA Calculator</h1>
+  <p class="sub">6 subjects + 3 labs — Total 23 credits</p>
+
+  <div class="block">
+    <div class="section-label">Subjects</div>
+    <div class="row-head"><span>Subject name</span><span>Credits</span><span>Grade</span></div>
+    <div id="subject-rows"></div>
+    <hr>
+    <div class="section-label">Labs</div>
+    <div class="row-head"><span>Lab name</span><span>Credits</span><span>Grade</span></div>
+    <div id="lab-rows"></div>
+    <hr>
+    <div class="cr-status">
+      <span>Total credits entered</span>
+      <span id="cr-status">0 / 23 <span class="cr-badge badge-warn" id="cr-badge">Incomplete</span></span>
+    </div>
+  </div>
+
+  <div class="result-card">
+    <div>
+      <div class="sgpa-num" id="sgpa-out">—</div>
+      <div class="sgpa-label">Semester 4 SGPA</div>
+    </div>
+    <div>
+      <div class="grade-badge" id="grade-out">—</div>
+      <div class="info">Credit points: <span id="pts-out">0</span></div>
+      <div class="info">Total credits: <span id="cr-out">0</span></div>
+    </div>
+  </div>
+  <p class="footer">Made with Shubham EIE./p>
+</div>
+
+<script>
+const GP = [
+  {label:'O — 10', val:10},
+  {label:'A+ — 9', val:9},
+  {label:'A — 8', val:8},
+  {label:'B+ — 7', val:7},
+  {label:'B — 6', val:6},
+  {label:'C — 5', val:5},
+  {label:'P — 4', val:4},
+  {label:'F — 0', val:0},
+];
+const subjects = [{name:'Subject 1',cr:''},{name:'Subject 2',cr:''},{name:'Subject 3',cr:''},{name:'Subject 4',cr:''},{name:'Subject 5',cr:''},{name:'Subject 6',cr:''}];
+const labs = [{name:'Lab 1',cr:''},{name:'Lab 2',cr:''},{name:'Lab 3',cr:''}];
+const subjectGP = Array(6).fill(10);
+const labGP = Array(3).fill(10);
+
+function makeOpts(sel) { return GP.map(o=>`<option value="${o.val}"${o.val===sel?' selected':''}>${o.label}</option>`).join(''); }
+
+function renderGroup(data, gpArr, containerId, prefix) {
+  document.getElementById(containerId).innerHTML = data.map((item,i)=>`
+    <div class="row">
+      <input type="text" value="${item.name}" placeholder="${prefix} ${i+1}" oninput="updateName('${prefix}',${i},this.value)" />
+      <input type="number" placeholder="e.g. 4" min="0" max="10" step="0.5" value="${item.cr}" oninput="updateCr('${prefix}',${i},this.value)" />
+      <select onchange="updateGP('${prefix}',${i},this.value)">${makeOpts(gpArr[i])}</select>
+    </div>`).join('');
+}
+
+function updateName(p,i,v){ (p==='Subject'?subjects:labs)[i].name=v; }
+function updateCr(p,i,v){ (p==='Subject'?subjects:labs)[i].cr=v; recalc(); }
+function updateGP(p,i,v){ (p==='Subject'?subjectGP:labGP)[i]=parseFloat(v); recalc(); }
+
+function recalc() {
+  let cr=0, pts=0;
+  subjects.forEach((s,i)=>{ const c=parseFloat(s.cr); if(!isNaN(c)&&c>0){cr+=c;pts+=c*subjectGP[i];} });
+  labs.forEach((l,i)=>{ const c=parseFloat(l.cr); if(!isNaN(c)&&c>0){cr+=c;pts+=c*labGP[i];} });
+  document.getElementById('cr-out').textContent=cr;
+  document.getElementById('pts-out').textContent=pts.toFixed(0);
+  const ok=cr===23;
+  document.getElementById('cr-status').innerHTML=`${cr} / 23 <span class="cr-badge ${ok?'badge-ok':'badge-warn'}">${ok?'Complete ✓':'Incomplete'}</span>`;
+  if(cr>0){
+    const s=pts/cr;
+    document.getElementById('sgpa-out').textContent=s.toFixed(2);
+    document.getElementById('grade-out').textContent=getLabel(s);
+  } else {
+    document.getElementById('sgpa-out').textContent='—';
+    document.getElementById('grade-out').textContent='—';
+  }
+}
+
+function getLabel(s){
+  if(s>=9.5)return'Outstanding';
+  if(s>=9)return'Excellent';
+  if(s>=8)return'Very Good';
+  if(s>=7)return'Good';
+  if(s>=6)return'Average';
+  if(s>=5)return'Pass';
+  return'Fail';
+}
+
+renderGroup(subjects,subjectGP,'subject-rows','Subject');
+renderGroup(labs,labGP,'lab-rows','Lab');
+recalc();
+</script>
+</body>
+</html>
